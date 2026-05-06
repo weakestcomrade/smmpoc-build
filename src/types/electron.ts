@@ -53,6 +53,9 @@ export interface NoteItem {
   calendar_event_id: string | null;
   participants: string | null;
   cloud_id: string | null;
+  summary: string | null;
+  summary_model: string | null;
+  summary_generated_at: string | null;
   created_at: string;
   updated_at: string;
   client_note_id: string;
@@ -472,6 +475,11 @@ declare global {
           calendar_event_id?: string | null;
           participants?: string | null;
         }
+      ) => Promise<{ success: boolean; note?: NoteItem }>;
+      updateNoteSummary: (
+        id: number,
+        summary: string,
+        model: string
       ) => Promise<{ success: boolean; note?: NoteItem }>;
       deleteNote: (id: number) => Promise<{ success: boolean }>;
       exportNote: (

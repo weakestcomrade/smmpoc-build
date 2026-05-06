@@ -905,6 +905,18 @@ class IPCHandlers {
       return result;
     });
 
+    ipcMain.handle("db-update-note-summary", async (event, id, summary, model) => {
+      const result = this.databaseManager.updateNote(id, {
+        summary,
+        summary_model: model,
+        summary_generated_at: new Date().toISOString(),
+      });
+      if (result?.success && result?.note) {
+        setImmediate(() => this.broadcastToWindows("note-updated", result.note));
+      }
+      return result;
+    });
+
     ipcMain.handle("db-delete-note", async (event, id) => {
       return this.deleteNoteInternal(id);
     });

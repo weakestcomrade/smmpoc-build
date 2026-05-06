@@ -13,6 +13,7 @@ import {
   Search,
   Plus,
   Check,
+  ListChecks,
 } from "lucide-react";
 import { RichTextEditor } from "../ui/RichTextEditor";
 import type { Editor } from "@tiptap/react";
@@ -67,7 +68,7 @@ export interface Enhancement {
   onChange: (content: string) => void;
 }
 
-type MeetingViewMode = "raw" | "transcript" | "enhanced";
+type MeetingViewMode = "raw" | "transcript" | "enhanced" | "summary";
 
 interface NoteEditorProps {
   note: NoteItem;
@@ -147,6 +148,7 @@ export default function NoteEditor({
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [isDiarizing, setIsDiarizing] = useState(false);
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   const [diarizedSegments, setDiarizedSegments] = useState<TranscriptSegment[] | null>(null);
   const [speakerMappings, setSpeakerMappings] = useState<Record<string, string>>({});
   const [speakerProfiles, setSpeakerProfiles] = useState<
@@ -556,6 +558,43 @@ export default function NoteEditor({
     [enhancement]
   );
 
+  const handleGenerateSummary = useCallback(async () => {
+    if (isGeneratingSummary) return;
+    setIsGeneratingSummary(true);
+    try {
+      const sourceText = note.transcript || note.content;
+      if (!sourceText?.trim()) return;
+
+      const { default: reasoningService } = await import("../../services/ReasoningService");
+      const { getEffectiveCleanupModel } = await import("../../stores/settingsStore");
+
+      const modelId = getEffectiveCleanupModel() || "";
+      const systemPrompt =
+        "You are a professional meeting summarizer. Analyze the provided transcript and generate a structured summary in markdown format.\n\n" +
+        "Output the following sections:\n\n" +
+        "## Summary\nA concise 2-3 sentence overview of what was discussed.\n\n" +
+        "## Key Points\n- Bullet points of the main topics and decisions discussed\n\n" +
+        "## Action Items\n- [ ] Each action item with the responsible person and deadline if mentioned\n\n" +
+        "## Participants\nList the speakers/participants identified in the transcript.\n\n" +
+        "Rules:\n- Only include information that was actually discussed. Never fabricate content.\n" +
+        "- If the transcript is in Hebrew or another language, generate the summary in the same language.\n" +
+        "- Keep the summary concise but comprehensive.\n- Use markdown formatting for readability.";
+
+      const result = await reasoningService.processText(sourceText, modelId, null, {
+        systemPrompt,
+        temperature: 0.3,
+      });
+
+      if (result) {
+        await window.electronAPI?.updateNoteSummary?.(note.id, result, modelId || "cloud");
+      }
+    } catch (err) {
+      console.error("Failed to generate summary:", err);
+    } finally {
+      setIsGeneratingSummary(false);
+    }
+  }, [note.id, note.content, note.transcript, isGeneratingSummary]);
+
   const handleAskSubmit = useCallback(
     (text: string) => {
       if (chatMode === "hidden") {
@@ -776,6 +815,20 @@ export default function NoteEditor({
                       )}
                     </button>
                   )}
+                  <button
+                    data-segment-button
+                    data-segment-value="summary"
+                    onClick={() => setViewMode("summary")}
+                    className={cn(
+                      "relative z-1 px-1.5 h-5 rounded text-xs font-medium transition-colors duration-150 flex items-center gap-1",
+                      viewMode === "summary"
+                        ? "text-foreground/60"
+                        : "text-foreground/25 hover:text-foreground/40"
+                    )}
+                  >
+                    <ListChecks size={10} />
+                    {t("notes.editor.summary", { defaultValue: "Summary" })}
+                  </button>
                 </div>
               )}
               {(onExportNote || onExportTranscript) && (
@@ -875,6 +928,40 @@ export default function NoteEditor({
               <RichTextEditor value={effectiveTranscript} disabled />
             ) : viewMode === "enhanced" && enhancement ? (
               <RichTextEditor value={enhancement.content} onChange={handleEnhancedChange} />
+            ) : viewMode === "summary" ? (
+              note.summary ? (
+                <RichTextEditor value={note.summary} disabled />
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full gap-4 text-foreground/40">
+                  <ListChecks size={40} />
+                  <p className="text-sm">
+                    {t("notes.editor.noSummary", {
+                      defaultValue: "No summary generated yet",
+                    })}
+                  </p>
+                  <button
+                    onClick={handleGenerateSummary}
+                    disabled={isGeneratingSummary}
+                    className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {isGeneratingSummary ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        {t("notes.editor.generatingSummary", {
+                          defaultValue: "Generating...",
+                        })}
+                      </>
+                    ) : (
+                      <>
+                        <ListChecks size={14} />
+                        {t("notes.editor.generateSummary", {
+                          defaultValue: "Generate Summary",
+                        })}
+                      </>
+                    )}
+                  </button>
+                </div>
+              )
             ) : (
               <RichTextEditor
                 value={note.content}

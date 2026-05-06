@@ -1,6 +1,38 @@
-# OpenWhispr Technical Reference for AI Assistants
+# CLAUDE.md
 
-This document provides comprehensive technical details about the OpenWhispr project architecture for AI assistants working on the codebase.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Quick Reference — Common Commands
+
+```bash
+# Install dependencies
+npm install
+
+# Development (starts Vite + Electron)
+npm run dev
+
+# Build for current platform
+npm run build
+
+# Build platform-specific
+npm run build:mac
+npm run build:win
+npm run build:linux
+
+# Download native binaries (run before first dev/build)
+npm run predev          # Downloads whisper-cpp, sherpa-onnx, llama-server, qdrant, etc.
+
+# Compile native code (macOS only)
+npm run compile:native  # Builds Swift binaries (globe-listener, mic-listener)
+
+# Lint
+npx eslint src/
+
+# Pack without signing (for local testing)
+npm run pack            # Sets CSC_IDENTITY_AUTO_DISCOVERY=false
+```
+
+**Important:** Always use Node 24 (pinned in `.nvmrc`). Running `npm install` with a different Node version will produce an incompatible lockfile that breaks CI.
 
 ## Project Overview
 

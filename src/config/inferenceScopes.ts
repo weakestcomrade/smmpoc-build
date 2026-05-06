@@ -66,6 +66,18 @@ export const INFERENCE_SCOPES = {
       disableThinking: "chatAgentDisableThinking",
     },
   },
+  meetingSummary: {
+    storeKeys: {
+      mode: "cleanupMode",
+      provider: "cleanupProvider",
+      model: "cleanupModel",
+      cloudMode: "cleanupCloudMode",
+      cloudBaseUrl: "cleanupCloudBaseUrl",
+      remoteUrl: "cleanupRemoteUrl",
+      customApiKey: "cleanupCustomApiKey",
+      disableThinking: "cleanupDisableThinking",
+    },
+  },
 } as const satisfies Record<string, InferenceScopeDefinition>;
 
 export type InferenceScope = keyof typeof INFERENCE_SCOPES;

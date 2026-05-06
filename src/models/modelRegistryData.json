@@ -801,6 +801,27 @@
           "descriptionKey": "models.descriptions.local.gemma_gemma_3_1b_it_q4_k_m"
         }
       ]
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft Phi",
+      "baseUrl": "https://huggingface.co",
+      "promptTemplate": "<|system|>\n{system}<|end|>\n<|user|>\n{user}<|end|>\n<|assistant|>\n",
+      "models": [
+        {
+          "id": "phi-4-mini-instruct-q4_k_m",
+          "name": "Phi-4 Mini",
+          "size": "2.5GB",
+          "sizeBytes": 2684354560,
+          "description": "Best-in-class small model for summarization, low hallucination, 128K context",
+          "fileName": "Phi-4-mini-instruct-Q4_K_M.gguf",
+          "quantization": "q4_k_m",
+          "contextLength": 131072,
+          "hfRepo": "bartowski/microsoft_Phi-4-mini-instruct-GGUF",
+          "recommended": true,
+          "descriptionKey": "models.descriptions.local.phi_4_mini_instruct_q4_k_m"
+        }
+      ]
     }
   ],
   "openwhisprCloudModels": {

@@ -115,6 +115,21 @@ class DatabaseManager {
       } catch (err) {
         if (!err.message.includes("duplicate column")) throw err;
       }
+      try {
+        this.db.exec("ALTER TABLE notes ADD COLUMN summary TEXT");
+      } catch (err) {
+        if (!err.message.includes("duplicate column")) throw err;
+      }
+      try {
+        this.db.exec("ALTER TABLE notes ADD COLUMN summary_model TEXT");
+      } catch (err) {
+        if (!err.message.includes("duplicate column")) throw err;
+      }
+      try {
+        this.db.exec("ALTER TABLE notes ADD COLUMN summary_generated_at DATETIME");
+      } catch (err) {
+        if (!err.message.includes("duplicate column")) throw err;
+      }
 
       this.db.exec(`
         CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
@@ -273,6 +288,24 @@ class DatabaseManager {
             "Transform the provided content into clean, well-structured notes in markdown. Preserve the user's intent and all substantive information. Remove filler, small talk, false starts, and redundant content. For personal notes, improve grammar and structure for readability. For meeting transcripts, extract key discussion points, decisions, action items, and follow-ups.",
             "sparkles",
             "notes.actions.builtin.generateNotes"
+          );
+      }
+
+      // Add "Generate Summary" built-in action if not exists
+      const summaryAction = this.db
+        .prepare("SELECT id FROM actions WHERE translation_key = ?")
+        .get("notes.actions.builtin.generateSummary");
+      if (!summaryAction) {
+        this.db
+          .prepare(
+            "INSERT INTO actions (name, description, prompt, icon, is_builtin, sort_order, translation_key) VALUES (?, ?, ?, ?, 1, 1, ?)"
+          )
+          .run(
+            "Generate Summary",
+            "Generate a structured meeting summary with key points and action items",
+            "You are a professional meeting summarizer. Analyze the provided transcript and generate a structured summary in markdown format.\n\nOutput the following sections:\n\n## Summary\nA concise 2-3 sentence overview of what was discussed.\n\n## Key Points\n- Bullet points of the main topics and decisions discussed\n\n## Action Items\n- [ ] Each action item with the responsible person and deadline if mentioned\n\n## Participants\nList the speakers/participants identified in the transcript.\n\nRules:\n- Only include information that was actually discussed. Never fabricate content.\n- If the transcript is in Hebrew or another language, generate the summary in the same language.\n- Keep the summary concise but comprehensive.\n- Use markdown formatting for readability.",
+            "file-text",
+            "notes.actions.builtin.generateSummary"
           );
       }
 
@@ -846,6 +879,9 @@ class DatabaseManager {
         "deleted_at",
         "client_note_id",
         "cloud_id",
+        "summary",
+        "summary_model",
+        "summary_generated_at",
       ];
       const fields = [];
       const values = [];
