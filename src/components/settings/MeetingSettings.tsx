@@ -6,7 +6,7 @@ import { InferenceModeSelector, SettingsRow } from "../ui/SettingsSection";
 import type { InferenceModeOption } from "../ui/SettingsSection";
 import { Toggle } from "../ui/toggle";
 import TranscriptionModelPicker from "../TranscriptionModelPicker";
-import SelfHostedPanel from "../SelfHostedPanel";
+const SelfHostedPanel = (_props: any) => null;
 import type { InferenceMode } from "../../types/electron";
 
 export function MeetingSpeakerDetectionRow() {

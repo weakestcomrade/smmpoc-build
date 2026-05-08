@@ -84,6 +84,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
   updateNote: (id, updates) => ipcRenderer.invoke("db-update-note", id, updates),
   updateNoteSummary: (id, summary, model) => ipcRenderer.invoke("db-update-note-summary", id, summary, model),
   deleteNote: (id) => ipcRenderer.invoke("db-delete-note", id),
+
+  // Sessions
+  createSession: (name, sessionType, clientName) =>
+    ipcRenderer.invoke("db-create-session", name, sessionType, clientName),
+  getSession: (id) => ipcRenderer.invoke("db-get-session", id),
+  getSessions: (status, limit) => ipcRenderer.invoke("db-get-sessions", status, limit),
+  updateSession: (id, updates) => ipcRenderer.invoke("db-update-session", id, updates),
+  deleteSession: (id) => ipcRenderer.invoke("db-delete-session", id),
+  generateSessionSummary: (id, language, modelId) => ipcRenderer.invoke("db-generate-session-summary", id, language, modelId),
+
   exportNote: (noteId, format) => ipcRenderer.invoke("export-note", noteId, format),
   exportTranscript: (noteId, format) => ipcRenderer.invoke("export-transcript", noteId, format),
   searchNotes: (query, limit) => ipcRenderer.invoke("db-search-notes", query, limit),

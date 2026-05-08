@@ -1,7 +1,7 @@
 {
-  "name": "open-whispr",
-  "version": "1.7.0",
-  "description": "A desktop dictation application using whisper.cpp for speech-to-text transcription",
+  "name": "suitmemo",
+  "version": "0.1.0",
+  "description": "Local-first legal conversation intelligence — record, transcribe, and summarize",
   "main": "main.js",
   "private": true,
   "engines": {
@@ -83,8 +83,8 @@
     "desktop-app"
   ],
   "author": {
-    "name": "OpenWhispr Team",
-    "email": "support@openwhispr.com"
+    "name": "SuitMemo",
+    "email": "support@suitmemo.com"
   },
   "license": "MIT",
   "devDependencies": {

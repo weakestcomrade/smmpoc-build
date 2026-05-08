@@ -48,6 +48,7 @@ class WindowManager {
   }
 
   async createMainWindow() {
+    return;
     const cursorPos = screen.getCursorScreenPoint();
     const display = screen.getDisplayNearestPoint(cursorPos);
     const position = WindowPositionUtil.getMainWindowPosition(
@@ -1000,6 +1001,7 @@ class WindowManager {
   }
 
   showDictationPanel(options = {}) {
+    return;
     const { focus = false } = options;
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
       const wasHidden = !this.mainWindow.isVisible() || this.mainWindow.isMinimized();

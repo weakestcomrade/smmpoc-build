@@ -15,7 +15,6 @@ import {
 import { useSettingsStore } from "../stores/settingsStore";
 import { useSystemAudioPermission } from "../hooks/useSystemAudioPermission";
 import { canManageSystemAudioInApp } from "../utils/systemAudioAccess";
-import ApiKeysSection from "./ApiKeysSection";
 import McpIntegrationCard from "./McpIntegrationCard";
 import googleCalendarIcon from "../assets/icons/google-calendar.svg";
 
@@ -274,7 +273,7 @@ export default function IntegrationsView({ isPaid, onUpgrade }: IntegrationsView
               </span>
             </DialogDescription>
           </DialogHeader>
-          <ApiKeysSection />
+          <div className="text-muted-foreground text-sm p-4">API keys not available in local mode.</div>
         </DialogContent>
       </Dialog>
 

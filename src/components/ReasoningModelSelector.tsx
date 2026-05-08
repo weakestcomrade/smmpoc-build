@@ -13,7 +13,7 @@ import ApiKeyInput from "./ui/ApiKeyInput";
 import ModelCardList from "./ui/ModelCardList";
 import LocalModelPicker, { type LocalProvider } from "./LocalModelPicker";
 import { ProviderTabs } from "./ui/ProviderTabs";
-import OpenAICompatiblePanel from "./OpenAICompatiblePanel";
+const OpenAICompatiblePanel = (_props: any) => null;
 import { API_ENDPOINTS } from "../config/constants";
 import logger from "../utils/logger";
 import { REASONING_PROVIDERS } from "../models/ModelRegistry";
@@ -335,20 +335,29 @@ export default function ReasoningModelSelector({
   }));
 
   const localProviders = useMemo<LocalProvider[]>(() => {
-    return modelRegistry.getAllProviders().map((provider) => ({
-      id: provider.id,
-      name: provider.name,
-      models: provider.models.map((model) => ({
-        id: model.id,
-        name: model.name,
-        size: model.size,
-        sizeBytes: model.sizeBytes,
-        description: model.description,
-        descriptionKey: model.descriptionKey,
-        specUrl: model.hfRepo ? `https://huggingface.co/${model.hfRepo}` : undefined,
-        recommended: model.recommended,
-      })),
-    }));
+    const ALLOWED_MODELS = new Set(["gemma-3-4b-it-q4_k_m"]);
+    const allModels: Array<{id: string; name: string; size: string; sizeBytes: number; description: string; descriptionKey?: string; specUrl?: string; recommended?: boolean}> = [];
+    for (const provider of modelRegistry.getAllProviders()) {
+      for (const model of provider.models) {
+        if (ALLOWED_MODELS.has(model.id)) {
+          allModels.push({
+            id: model.id,
+            name: model.name,
+            size: model.size,
+            sizeBytes: model.sizeBytes,
+            description: model.description,
+            descriptionKey: model.descriptionKey,
+            specUrl: model.hfRepo ? `https://huggingface.co/${model.hfRepo}` : undefined,
+            recommended: model.recommended,
+          });
+        }
+      }
+    }
+    return [{
+      id: "local",
+      name: "Local Models",
+      models: allModels,
+    }];
   }, []);
 
   const openaiModelOptions = useMemo<CloudModelOption[]>(() => {

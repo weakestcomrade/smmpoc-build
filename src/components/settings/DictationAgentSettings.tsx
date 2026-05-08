@@ -63,14 +63,6 @@ export default function DictationAgentSettings() {
           )}
 
           <InferenceConfigEditor scope="dictationAgent" />
-
-          <div className="border-t border-border/40 pt-6">
-            <SectionHeader
-              title={t("dictationAgent.prompt.title")}
-              description={t("dictationAgent.prompt.description")}
-            />
-            <PromptStudio kind="dictationAgent" />
-          </div>
         </>
       )}
     </div>

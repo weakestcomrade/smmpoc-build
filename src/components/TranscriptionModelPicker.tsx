@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Download, Trash2, Cloud, Lock, X, Zap, Check } from "lucide-react";
+import { Download, Trash2, Cloud, Lock, X, Zap, Check, HardDrive } from "lucide-react";
 import { ProviderIcon } from "./ui/ProviderIcon";
 import { ProviderTabs } from "./ui/ProviderTabs";
 import ModelCardList from "./ui/ModelCardList";
@@ -108,7 +108,7 @@ function LocalModelCard({
         </div>
 
         <div className="flex-1 min-w-0 flex items-center gap-1.5">
-          <ProviderIcon provider={provider} className="w-3.5 h-3.5 shrink-0" />
+          <ProviderIcon provider="whisper" className="w-3.5 h-3.5 shrink-0" />
           <span className="font-semibold text-sm text-foreground truncate tracking-tight">
             {name}
           </span>
@@ -208,8 +208,7 @@ const CLOUD_PROVIDER_TABS = [
 const VALID_CLOUD_PROVIDER_IDS = CLOUD_PROVIDER_TABS.map((p) => p.id);
 
 const LOCAL_PROVIDER_TABS: Array<{ id: string; name: string; disabled?: boolean }> = [
-  { id: "whisper", name: "OpenAI" },
-  { id: "nvidia", name: "NVIDIA" },
+  { id: "whisper", name: "Local Models" },
 ];
 
 interface ModeToggleProps {
@@ -681,14 +680,16 @@ export default function TranscriptionModelPicker({
   ]);
 
   const renderLocalModels = () => {
-    const modelsToRender =
+    const ALLOWED_WHISPER_MODELS = new Set(["small"]);
+    const modelsToRender = (
       localModels.length === 0
         ? Object.entries(WHISPER_MODEL_INFO).map(([modelId, info]) => ({
             model: modelId,
             downloaded: false,
             size_mb: info.sizeMb,
           }))
-        : localModels;
+        : localModels
+    ).filter((m) => ALLOWED_WHISPER_MODELS.has(m.model));
 
     return (
       <div className="space-y-0.5">
@@ -914,6 +915,7 @@ export default function TranscriptionModelPicker({
             selectedId={internalLocalProvider}
             onSelect={handleLocalProviderChange}
             colorScheme="purple"
+            renderIcon={() => <HardDrive className="w-3.5 h-3.5" />}
           />
 
           {progressDisplay}

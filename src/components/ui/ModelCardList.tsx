@@ -102,7 +102,7 @@ export default function ModelCardList({
           if (isDownloaded) {
             return isSelected
               ? "bg-primary shadow-[0_0_6px_oklch(0.62_0.22_260/0.6)]"
-              : "bg-success shadow-[0_0_4px_rgba(34,197,94,0.5)]";
+              : "bg-muted-foreground/40";
           }
           if (isDownloading) {
             return "bg-amber-500 shadow-[0_0_4px_rgba(245,158,11,0.5)]";
@@ -172,9 +172,14 @@ export default function ModelCardList({
               {/* Actions - right aligned */}
               <div className="ml-auto flex items-center gap-1.5 shrink-0">
                 {/* Selected/Active badge */}
-                {isSelected && (
-                  <span className="text-xs font-medium text-primary px-2 py-0.5 bg-primary/10 rounded-sm">
+                {isSelected && isDownloaded && (
+                  <span className="text-xs font-medium text-green-700 px-2 py-0.5 bg-green-100 rounded-sm">
                     Active
+                  </span>
+                )}
+                {!isSelected && isDownloaded && !isDownloading && (
+                  <span className="text-xs font-medium text-muted-foreground px-2 py-0.5 bg-muted rounded-sm">
+                    Downloaded
                   </span>
                 )}
 

@@ -109,8 +109,7 @@ function downloadAttempt(url, tempPath, options) {
       signal.onAbort = onAbort;
     }
 
-    // Manual redirects so we can reset startOffset when the new origin ignores Range.
-    request = net.request({ url, method: "GET", redirect: "manual" });
+    request = net.request({ url, method: "GET", redirect: "follow" });
     for (const [name, value] of Object.entries(headers)) {
       request.setHeader(name, value);
     }
@@ -128,10 +127,7 @@ function downloadAttempt(url, tempPath, options) {
       if (statusCode >= 300 && statusCode < 400) {
         response.resume();
         if (signal) signal.onAbort = null;
-        if (request) {
-          request.abort();
-          request = null;
-        }
+        request = null;
         const redirectUrl = headerValue(response.headers, "location");
         if (!redirectUrl) {
           reject(

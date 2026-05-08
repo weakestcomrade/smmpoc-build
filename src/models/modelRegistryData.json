@@ -817,7 +817,7 @@
           "fileName": "Phi-4-mini-instruct-Q4_K_M.gguf",
           "quantization": "q4_k_m",
           "contextLength": 131072,
-          "hfRepo": "bartowski/microsoft_Phi-4-mini-instruct-GGUF",
+          "hfRepo": "unsloth/Phi-4-mini-instruct-GGUF",
           "recommended": true,
           "descriptionKey": "models.descriptions.local.phi_4_mini_instruct_q4_k_m"
         }

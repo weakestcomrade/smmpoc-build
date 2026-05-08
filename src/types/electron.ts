@@ -76,6 +76,68 @@ export interface FolderItem {
   deleted_at: string | null;
 }
 
+export type SessionType = "dictation" | "client_call" | "meeting" | "deposition";
+export type SessionStatus = "processing" | "draft" | "approved";
+
+export interface SessionItem {
+  id: number;
+  name: string;
+  session_type: SessionType;
+  client_name: string | null;
+  status: SessionStatus;
+  transcript: string | null;
+  raw_transcript: string | null;
+  summary: string | null;
+  extracted_items: string | null;
+  audio_duration_ms: number | null;
+  created_at: string;
+  updated_at: string;
+  approved_at: string | null;
+}
+
+export interface SessionSummary {
+  title: string;
+  overview: string;
+  body: string;
+  keyPoints: string[];
+}
+
+export interface LegalPhrase {
+  phrase: string;
+  type: "commitment" | "agreement" | "admission" | "waiver" | "threat" | "disclaimer" | "rights_assertion" | "confidentiality" | "liability";
+  speaker: string;
+  context: string;
+  confidence?: "high" | "medium" | "low";
+  partyType?: "internal" | "external";
+}
+
+export interface SessionDeadline {
+  date: string;
+  description: string;
+  rawText: string;
+  assignee?: string;
+}
+
+export interface SessionActionItem {
+  task: string;
+  assignee: string;
+  priority: "high" | "medium" | "low";
+  context?: string;
+}
+
+export interface FlaggedMoment {
+  quote: string;
+  reason: string;
+  speaker: string;
+}
+
+export interface ExtractedItems {
+  legalPhrases: LegalPhrase[];
+  deadlines: SessionDeadline[];
+  actionItems: SessionActionItem[];
+  flaggedMoments: FlaggedMoment[];
+}
+
 export interface ActionItem {
   id: number;
   name: string;
@@ -482,6 +544,29 @@ declare global {
         model: string
       ) => Promise<{ success: boolean; note?: NoteItem }>;
       deleteNote: (id: number) => Promise<{ success: boolean }>;
+
+      // Sessions
+      createSession: (
+        name: string,
+        sessionType: string,
+        clientName?: string | null
+      ) => Promise<{ success: boolean; session?: SessionItem }>;
+      getSession: (id: number) => Promise<SessionItem | null>;
+      getSessions: (
+        status?: string | null,
+        limit?: number
+      ) => Promise<SessionItem[]>;
+      updateSession: (
+        id: number,
+        updates: Partial<SessionItem>
+      ) => Promise<{ success: boolean }>;
+      deleteSession: (id: number) => Promise<{ success: boolean }>;
+      generateSessionSummary: (
+        id: number,
+        language?: string,
+        modelId?: string
+      ) => Promise<{ success: boolean; summary?: SessionSummary }>;
+
       exportNote: (
         noteId: number,
         format: "txt" | "md"

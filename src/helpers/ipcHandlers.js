@@ -921,6 +921,191 @@ class IPCHandlers {
       return this.deleteNoteInternal(id);
     });
 
+    // ── Sessions ──
+
+    ipcMain.handle("db-create-session", async (event, name, sessionType, clientName) => {
+      return this.databaseManager.createSession(name, sessionType, clientName);
+    });
+
+    ipcMain.handle("db-get-session", async (event, id) => {
+      return this.databaseManager.getSession(id);
+    });
+
+    ipcMain.handle("db-get-sessions", async (event, status, limit) => {
+      return this.databaseManager.getSessions(status, limit);
+    });
+
+    ipcMain.handle("db-update-session", async (event, id, updates) => {
+      return this.databaseManager.updateSession(id, updates);
+    });
+
+    ipcMain.handle("db-delete-session", async (event, id) => {
+      return this.databaseManager.deleteSession(id);
+    });
+
+    ipcMain.handle("db-generate-session-summary", async (event, sessionId, language, preferredModelId) => {
+      try {
+        const session = this.databaseManager.getSession(sessionId);
+        if (!session?.transcript) {
+          this.databaseManager.updateSession(sessionId, { status: "draft" });
+          return { success: false, error: "No transcript available" };
+        }
+
+        const transcript = session.transcript.slice(0, 8000);
+        const wordCount = transcript.split(/\s+/).length;
+        const targetBodyWords = Math.max(800, Math.round(wordCount * 0.25));
+
+        const langInstruction = language && language !== "auto" && language !== "en"
+          ? `\nIMPORTANT: You MUST write the ENTIRE JSON response (all fields) in ${language}. Do NOT respond in English.`
+          : "\nIMPORTANT: You MUST write the entire JSON response in the SAME language the transcription is written in. Match the language exactly.";
+
+        const sessionTypeContext = {
+          dictation: "This is a professional dictation — focus on capturing the speaker's intent, instructions, and any referenced facts or decisions.",
+          client_call: "This is a client consultation — prioritize intake facts, client objectives, claimed harms, constraints, and immediate next steps.",
+          meeting: "This is a meeting — focus on decisions made, status changes, blockers, upcoming deadlines, and task ownership.",
+          deposition: "This is a deposition — preserve chronological testimony detail, admissions, contradictions, and potential impeachment material.",
+        }[session.session_type] || "";
+
+        const prompt = `You are a professional legal summarization and analysis assistant. You create comprehensive summaries and extract legally significant information from dictations, depositions, client meetings, and court proceedings.
+
+Speaker labels in the transcript:
+- "Speaker 1" or "[Speaker 1]" = The professional recording (attorney, consultant, referred to as "You" in output)
+- "Speaker 2", "Speaker 3" etc. = Other participants (clients, witnesses)
+- If no speaker labels, treat as single-speaker dictation
+
+${sessionTypeContext}
+
+Create an exhaustive summary and extract ALL legally significant items. Target approximately ${targetBodyWords} words for the body. Prioritize completeness — this may be the only record retained after audio deletion.
+
+Your response must be valid JSON only with this exact structure:
+{
+  "title": "A descriptive title reflecting the matter and session type (5-10 words)",
+  "overview": "A 3-4 sentence executive summary for quick reference",
+  "body": "A comprehensive narrative summary organized chronologically or by topic. Attribute significant statements to their speaker. Include specific names, dates, numbers, and commitments verbatim.",
+  "keyPoints": ["point 1", "point 2"],
+  "legalPhrases": [
+    {"phrase": "exact verbatim quote", "type": "commitment|agreement|admission|waiver|threat|disclaimer|rights_assertion|confidentiality|liability", "speaker": "speaker label", "context": "legal significance explanation", "confidence": "high|medium|low", "partyType": "internal|external"}
+  ],
+  "deadlines": [
+    {"date": "date mentioned or implied", "description": "what is due or expected", "rawText": "original text mentioning the date", "assignee": "who is responsible"}
+  ],
+  "actionItems": [
+    {"task": "specific action required", "assignee": "responsible party", "priority": "high|medium|low", "context": "why this is needed"}
+  ]
+}
+
+EXTRACTION GUIDELINES:
+
+keyPoints (3-7 items): Include ALL of these when present:
+- Decisions and commitments made (note who: You or Client)
+- Action items and deadlines with responsible party
+- Key admissions or statements of fact (attribute to speaker)
+- Contradictions or inconsistencies between speakers
+- Legal issues, risks, or concerns raised
+- Monetary figures, dates, or specific terms discussed
+
+legalPhrases — Detect and extract these categories:
+- EXPLICIT legal language: breach, liable, indemnify, terminate, negligence, damages, warranty, covenant, jurisdiction, arbitration
+- IMPLICIT legal language: promises ("I will...", "we guarantee..."), waivers ("I won't pursue..."), threats ("we'll have no choice but to..."), rights assertions ("we're entitled to...")
+- RISK-BEARING statements: admissions of fault, guarantees, unconditional commitments, disclaimers of responsibility
+- References to: contracts, rights, liabilities, termination, confidentiality, consent, legal actions, regulatory compliance
+- For each: include the exact quote, classify the type, note the speaker, assess confidence (high/medium/low), and whether the speaker is internal or external
+
+deadlines — Extract ALL time-bound obligations:
+- Explicit dates ("by March 15th", "within 30 days")
+- Relative deadlines ("next week", "by end of quarter")
+- Filing deadlines, response deadlines, contractual deadlines
+- Include who is responsible for each deadline
+
+actionItems — Extract ALL commitments to act:
+- Promises to do something ("I'll send the documents", "we'll review the contract")
+- Assigned tasks ("you need to file...", "the team should prepare...")
+- Follow-up items ("let's schedule a meeting", "we need to verify...")
+- Include context for why the action is needed
+
+Rules:
+- body should be ${targetBodyWords}+ words — be thorough and exhaustive
+- The transcript may contain speech recognition errors, garbled text, or mixed languages — summarize the INTENT, do not treat transcription artifacts as real names, places, or facts
+- If the transcript is in a non-English language, the summary body/overview/keyPoints MUST still be written in the requested output language
+- Quotes in legalPhrases should be in the original language they were spoken in
+- Only include legalPhrases, deadlines, actionItems if they ACTUALLY exist — if none exist, use empty arrays []. Do NOT fabricate entries with "no deadline mentioned" or similar placeholders
+- CRITICAL: Only include information EXPLICITLY stated — do NOT infer, assume, or fabricate details. If something is unclear due to transcription errors, say it is unclear rather than guessing
+- Do NOT interpret transcription errors as names of people, places, or legal terms
+- Attribute all statements to the appropriate speaker
+- Output ONLY the JSON object, no markdown fences, no explanation${langInstruction}
+
+Transcript:
+${transcript}`;
+
+        const modelManager = require("./modelManagerBridge").default;
+        const allModels = await modelManager.getAllModels();
+        const downloaded = (preferredModelId && allModels.find((m) => m.isDownloaded && m.id === preferredModelId))
+          || allModels.find((m) => m.isDownloaded);
+        if (!downloaded) {
+          this.databaseManager.updateSession(sessionId, { status: "draft" });
+          return { success: false, error: "No local model downloaded" };
+        }
+
+        const debugLogger = require("./debugLogger");
+        debugLogger.info("Session summary: calling LLM", { sessionId, model: downloaded.id, promptLength: prompt.length }, "sessions");
+
+        let llmText;
+        try {
+          llmText = await modelManager.runInference(downloaded.id, prompt, {
+            maxTokens: 3000,
+            temperature: 0.3,
+            contextSize: 8192,
+            systemPrompt: "",
+          });
+        } catch (inferenceErr) {
+          debugLogger.error("Session summary: LLM inference failed", { error: inferenceErr.message }, "sessions");
+          this.databaseManager.updateSession(sessionId, { status: "draft" });
+          return { success: false, error: inferenceErr.message };
+        }
+
+        debugLogger.info("Session summary: LLM response", { responseLength: llmText?.length, preview: llmText?.substring(0, 200) }, "sessions");
+
+        if (llmText) {
+          const jsonMatch = llmText.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            try {
+              const parsed = JSON.parse(jsonMatch[0]);
+              const summary = {
+                title: parsed.title || "",
+                overview: parsed.overview || "",
+                body: parsed.body || "",
+                keyPoints: parsed.keyPoints || [],
+              };
+              const extracted = {
+                legalPhrases: parsed.legalPhrases || [],
+                deadlines: parsed.deadlines || [],
+                actionItems: parsed.actionItems || [],
+              };
+              this.databaseManager.updateSession(sessionId, {
+                summary: JSON.stringify(summary),
+                extracted_items: JSON.stringify(extracted),
+                status: "draft",
+              });
+              this.broadcastToWindows("session-updated", { id: sessionId, status: "draft", summary, extracted });
+              return { success: true, summary, extracted };
+            } catch (parseErr) {
+              debugLogger.error("Session summary: JSON parse failed", { error: parseErr.message, rawText: jsonMatch[0].substring(0, 500) }, "sessions");
+            }
+          } else {
+            debugLogger.error("Session summary: no JSON found in response", { preview: llmText.substring(0, 500) }, "sessions");
+          }
+        }
+
+        this.databaseManager.updateSession(sessionId, { status: "draft" });
+        return { success: false, error: "Failed to parse summary" };
+      } catch (err) {
+        const debugLogger = require("./debugLogger");
+        debugLogger.error("Session summary: unexpected error", { error: err.message }, "sessions");
+        this.databaseManager.updateSession(sessionId, { status: "draft" });
+        return { success: false, error: err.message };
+      }
+    });
+
     ipcMain.handle("db-search-notes", async (event, query, limit) => {
       return this.databaseManager.searchNotes(query, limit);
     });
@@ -5248,6 +5433,16 @@ class IPCHandlers {
       }
 
       if (source === "mic") {
+        if (meetingDiarizationStream) {
+          meetingDiarizationStream.write(outboundBuffer);
+        } else {
+          const os = require("os");
+          meetingDiarizationPath = path.join(os.tmpdir(), `ow-diarize-raw-${Date.now()}.pcm`);
+          meetingDiarizationStream = fs.createWriteStream(meetingDiarizationPath);
+          meetingDiarizationStartedAt = Date.now();
+          meetingDiarizationStream.write(outboundBuffer);
+        }
+
         if (processMeetingMicWithAec(outboundBuffer)) {
           return;
         }
@@ -7610,9 +7805,8 @@ class IPCHandlers {
 
   _resolveSpeakerExpectation({ sessionConfig, noteId, observedSpeakerIds }) {
     if (sessionConfig?.expectedCount) {
-      const total = Math.min(sessionConfig.expectedCount, MAX_SPEAKER_COUNT);
       return {
-        numSpeakers: Math.max(1, total - 1),
+        numSpeakers: -1,
         cap: null,
       };
     }

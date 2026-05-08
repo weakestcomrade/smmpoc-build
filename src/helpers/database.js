@@ -571,6 +571,30 @@ class DatabaseManager {
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_transcriptions_client_id ON transcriptions(client_transcription_id)"
       );
 
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS sessions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL DEFAULT 'Untitled Session',
+          session_type TEXT NOT NULL DEFAULT 'dictation',
+          client_name TEXT,
+          status TEXT NOT NULL DEFAULT 'processing',
+          transcript TEXT,
+          raw_transcript TEXT,
+          summary TEXT,
+          extracted_items TEXT,
+          audio_duration_ms INTEGER,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          approved_at DATETIME
+        )
+      `);
+
+      try {
+        this.db.exec("ALTER TABLE sessions ADD COLUMN extracted_items TEXT");
+      } catch (err) {
+        if (!err.message.includes("duplicate column")) throw err;
+      }
+
       return true;
     } catch (error) {
       debugLogger.error("Database initialization failed", { error: error.message }, "database");
@@ -2503,6 +2527,90 @@ class DatabaseManager {
       return { success: true };
     } catch (error) {
       debugLogger.error("Error removing speaker mapping", { error: error.message }, "database");
+      throw error;
+    }
+  }
+  // ── Sessions ──
+
+  createSession(name, sessionType = "dictation", clientName = null) {
+    try {
+      if (!this.db) throw new Error("Database not initialized");
+      const stmt = this.db.prepare(
+        "INSERT INTO sessions (name, session_type, client_name) VALUES (?, ?, ?)"
+      );
+      const result = stmt.run(name, sessionType, clientName);
+      const session = this.db.prepare("SELECT * FROM sessions WHERE id = ?").get(result.lastInsertRowid);
+      return { success: true, session };
+    } catch (error) {
+      debugLogger.error("Error creating session", { error: error.message }, "database");
+      throw error;
+    }
+  }
+
+  getSession(id) {
+    try {
+      if (!this.db) throw new Error("Database not initialized");
+      return this.db.prepare("SELECT * FROM sessions WHERE id = ?").get(id) || null;
+    } catch (error) {
+      debugLogger.error("Error getting session", { error: error.message }, "database");
+      throw error;
+    }
+  }
+
+  getSessions(status = null, limit = 50) {
+    try {
+      if (!this.db) throw new Error("Database not initialized");
+      const conditions = [];
+      const params = [];
+      if (status) {
+        conditions.push("status = ?");
+        params.push(status);
+      }
+      const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+      params.push(limit);
+      return this.db
+        .prepare(`SELECT * FROM sessions ${where} ORDER BY created_at DESC LIMIT ?`)
+        .all(...params);
+    } catch (error) {
+      debugLogger.error("Error getting sessions", { error: error.message }, "database");
+      throw error;
+    }
+  }
+
+  updateSession(id, updates) {
+    try {
+      if (!this.db) throw new Error("Database not initialized");
+      const allowedFields = [
+        "name", "session_type", "client_name", "status",
+        "transcript", "raw_transcript", "summary", "extracted_items",
+        "audio_duration_ms", "approved_at",
+      ];
+      const fields = [];
+      const values = [];
+      for (const [key, value] of Object.entries(updates)) {
+        if (allowedFields.includes(key)) {
+          fields.push(`${key} = ?`);
+          values.push(value);
+        }
+      }
+      if (fields.length === 0) return { success: true };
+      fields.push("updated_at = CURRENT_TIMESTAMP");
+      values.push(id);
+      this.db.prepare(`UPDATE sessions SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+      return { success: true };
+    } catch (error) {
+      debugLogger.error("Error updating session", { error: error.message }, "database");
+      throw error;
+    }
+  }
+
+  deleteSession(id) {
+    try {
+      if (!this.db) throw new Error("Database not initialized");
+      this.db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
+      return { success: true };
+    } catch (error) {
+      debugLogger.error("Error deleting session", { error: error.message }, "database");
       throw error;
     }
   }

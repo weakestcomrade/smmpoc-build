@@ -168,7 +168,6 @@ export default function LocalModelPicker({
       {progressDisplay}
 
       <div className="mt-2">
-        <h5 className={`${styles.header} mb-2`}>{t("common.availableModels")}</h5>
 
         <ModelCardList
           models={models.map(
