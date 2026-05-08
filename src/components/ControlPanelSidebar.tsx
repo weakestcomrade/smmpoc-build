@@ -17,6 +17,7 @@ import {
   Brain,
   AudioLines,
   Globe,
+  Shield,
 } from "lucide-react";
 import logoIcon from "../assets/icon.png";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,7 @@ export type ControlPanelView =
   | "listen"
   | "aiModels"
   | "language"
+  | "privacy"
   | "chat"
   | "personal-notes"
   | "dictionary"
@@ -94,6 +96,7 @@ export default function ControlPanelSidebar({
     { id: "listen", label: "Listen", icon: Mic },
     { id: "aiModels" as ControlPanelView, label: "AI Models", icon: Brain },
     { id: "language" as ControlPanelView, label: "Language", icon: Globe },
+    { id: "privacy" as ControlPanelView, label: "Privacy", icon: Shield },
   ];
 
   return (

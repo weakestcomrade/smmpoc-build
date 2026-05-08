@@ -34,6 +34,7 @@ const platform = getCachedPlatform();
 const SettingsModal = React.lazy(() => import("./SettingsModal"));
 const AIModelsView = React.lazy(() => import("./sessions/AIModelsView"));
 const LanguageView = React.lazy(() => import("./sessions/LanguageView"));
+const PrivacyView = React.lazy(() => import("./sessions/PrivacyView"));
 const PersonalNotesView = React.lazy(() => import("./notes/PersonalNotesView"));
 const DictionaryView = React.lazy(() => import("./DictionaryView"));
 const UploadAudioView = React.lazy(() => import("./notes/UploadAudioView"));
@@ -702,6 +703,11 @@ export default function ControlPanel() {
             {activeView === "language" && (
               <Suspense fallback={null}>
                 <LanguageView />
+              </Suspense>
+            )}
+            {activeView === "privacy" && (
+              <Suspense fallback={null}>
+                <PrivacyView />
               </Suspense>
             )}
             {activeView === "chat" && (

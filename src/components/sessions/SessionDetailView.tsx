@@ -327,49 +327,6 @@ export default function SessionDetailView({ sessionId, onBack }: SessionDetailVi
               </div>
             )}
 
-            {/* Cleaned Transcript */}
-            {session.transcript && (
-              <Card>
-                <CardContent className="p-0">
-                  <button
-                    className="w-full flex items-center justify-between p-4 text-sm font-medium text-foreground hover:bg-muted/30 transition-colors"
-                    onClick={() => setShowTranscript(!showTranscript)}
-                  >
-                    <span>Transcript</span>
-                    {showTranscript ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                  </button>
-                  {showTranscript && (
-                    <div className="px-4 pb-4 pt-0">
-                      <p className="text-sm text-foreground/70 whitespace-pre-wrap leading-relaxed">
-                        {session.transcript}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Original Transcript */}
-            {session.raw_transcript && session.raw_transcript !== session.transcript && (
-              <Card>
-                <CardContent className="p-0">
-                  <button
-                    className="w-full flex items-center justify-between p-4 text-sm font-medium text-foreground hover:bg-muted/30 transition-colors"
-                    onClick={() => setShowRawTranscript(!showRawTranscript)}
-                  >
-                    <span>Original Transcript</span>
-                    {showRawTranscript ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                  </button>
-                  {showRawTranscript && (
-                    <div className="px-4 pb-4 pt-0">
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                        {session.raw_transcript}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
           </>
         )}
       </div>
