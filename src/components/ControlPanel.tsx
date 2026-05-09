@@ -592,23 +592,7 @@ export default function ControlPanel() {
             authLoaded={true}
             isProUser={true}
             usageLoaded={true}
-            updateAction={
-              !updateStatus.isDevelopment &&
-              (updateStatus.updateAvailable ||
-                updateStatus.updateDownloaded ||
-                isDownloading ||
-                isInstalling) ? (
-                <Button
-                  variant={updateStatus.updateDownloaded ? "default" : "outline"}
-                  size="sm"
-                  onClick={handleUpdateClick}
-                  disabled={isInstalling || isDownloading}
-                  className="gap-1.5 text-xs w-full h-7"
-                >
-                  {getUpdateButtonContent()}
-                </Button>
-              ) : undefined
-            }
+            updateAction={undefined}
           />
         </div>
         <main className="flex-1 flex flex-col overflow-hidden">

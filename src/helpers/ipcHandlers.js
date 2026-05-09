@@ -966,22 +966,23 @@ class IPCHandlers {
           deposition: "This is a deposition — preserve chronological testimony detail, admissions, contradictions, and potential impeachment material.",
         }[session.session_type] || "";
 
-        const prompt = `You are a professional legal summarization and analysis assistant. You create comprehensive summaries and extract legally significant information from dictations, depositions, client meetings, and court proceedings.
+        const prompt = `You are a professional legal summarization assistant for dictations, depositions, client meetings, and court proceedings.
 
 Speaker labels in the transcript:
-- "Speaker 1" or "[Speaker 1]" = The professional recording (attorney, consultant, referred to as "You" in output)
-- "Speaker 2", "Speaker 3" etc. = Other participants (clients, witnesses)
+- "You" = The professional recording (attorney, consultant)
+- "Client" = The client being consulted
+- "Speaker N" = Additional participants
 - If no speaker labels, treat as single-speaker dictation
 
 ${sessionTypeContext}
 
-Create an exhaustive summary and extract ALL legally significant items. Target approximately ${targetBodyWords} words for the body. Prioritize completeness — this may be the only record retained after audio deletion.
+Create a comprehensive summary and extract legally significant information. Target approximately ${targetBodyWords} words for the body. Prioritize completeness — this may be the only record retained after audio deletion.
 
 Your response must be valid JSON only with this exact structure:
 {
   "title": "A descriptive title reflecting the matter and session type (5-10 words)",
   "overview": "A 3-4 sentence executive summary for quick reference",
-  "body": "A comprehensive narrative summary organized chronologically or by topic. Attribute significant statements to their speaker. Include specific names, dates, numbers, and commitments verbatim.",
+  "body": "A comprehensive summary organized chronologically or by topic. Attribute significant statements to their speaker (You, Client, etc.).",
   "keyPoints": ["point 1", "point 2"],
   "legalPhrases": [
     {"phrase": "exact verbatim quote", "type": "commitment|agreement|admission|waiver|threat|disclaimer|rights_assertion|confidentiality|liability", "speaker": "speaker label", "context": "legal significance explanation", "confidence": "high|medium|low", "partyType": "internal|external"}
@@ -994,44 +995,22 @@ Your response must be valid JSON only with this exact structure:
   ]
 }
 
-EXTRACTION GUIDELINES:
-
-keyPoints (3-7 items): Include ALL of these when present:
-- Decisions and commitments made (note who: You or Client)
+Key Points (3-7 items) should include when present:
+- Decisions and commitments made (note who made them)
 - Action items and deadlines with responsible party
 - Key admissions or statements of fact (attribute to speaker)
-- Contradictions or inconsistencies between speakers
 - Legal issues, risks, or concerns raised
 - Monetary figures, dates, or specific terms discussed
 
-legalPhrases — Detect and extract these categories:
-- EXPLICIT legal language: breach, liable, indemnify, terminate, negligence, damages, warranty, covenant, jurisdiction, arbitration
-- IMPLICIT legal language: promises ("I will...", "we guarantee..."), waivers ("I won't pursue..."), threats ("we'll have no choice but to..."), rights assertions ("we're entitled to...")
-- RISK-BEARING statements: admissions of fault, guarantees, unconditional commitments, disclaimers of responsibility
-- References to: contracts, rights, liabilities, termination, confidentiality, consent, legal actions, regulatory compliance
-- For each: include the exact quote, classify the type, note the speaker, assess confidence (high/medium/low), and whether the speaker is internal or external
-
-deadlines — Extract ALL time-bound obligations:
-- Explicit dates ("by March 15th", "within 30 days")
-- Relative deadlines ("next week", "by end of quarter")
-- Filing deadlines, response deadlines, contractual deadlines
-- Include who is responsible for each deadline
-
-actionItems — Extract ALL commitments to act:
-- Promises to do something ("I'll send the documents", "we'll review the contract")
-- Assigned tasks ("you need to file...", "the team should prepare...")
-- Follow-up items ("let's schedule a meeting", "we need to verify...")
-- Include context for why the action is needed
-
-Rules:
-- body should be ${targetBodyWords}+ words — be thorough and exhaustive
-- The transcript may contain speech recognition errors, garbled text, or mixed languages — summarize the INTENT, do not treat transcription artifacts as real names, places, or facts
-- If the transcript is in a non-English language, the summary body/overview/keyPoints MUST still be written in the requested output language
-- Quotes in legalPhrases should be in the original language they were spoken in
-- Only include legalPhrases, deadlines, actionItems if they ACTUALLY exist — if none exist, use empty arrays []. Do NOT fabricate entries with "no deadline mentioned" or similar placeholders
-- CRITICAL: Only include information EXPLICITLY stated — do NOT infer, assume, or fabricate details. If something is unclear due to transcription errors, say it is unclear rather than guessing
-- Do NOT interpret transcription errors as names of people, places, or legal terms
-- Attribute all statements to the appropriate speaker
+Guidelines:
+- Write the body as coherent paragraphs summarizing what was discussed — do NOT quote the transcript line by line
+- Attribute key statements to the appropriate speaker naturally, without block-quoting
+- Preserve ALL legally significant details and context
+- Include specific names, dates, numbers, and commitments
+- Maintain chronological flow for depositions; use topic grouping for meetings
+- The transcript may contain speech recognition errors — summarize the INTENT, do not treat transcription artifacts as real names, places, or facts
+- Only include legalPhrases, deadlines, actionItems if they ACTUALLY exist — if none exist, use empty arrays []
+- CRITICAL: Only include information EXPLICITLY stated — do NOT infer, assume, or fabricate details
 - Output ONLY the JSON object, no markdown fences, no explanation${langInstruction}
 
 Transcript:

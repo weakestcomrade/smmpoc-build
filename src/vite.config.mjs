@@ -79,6 +79,9 @@ export default defineConfig(({ mode }) => {
         ],
         output: {
           manualChunks(id) {
+            if (id.includes("node_modules/zustand/")) {
+              return "vendor-zustand";
+            }
             if (
               id.includes("@radix-ui/react-dialog") ||
               id.includes("@radix-ui/react-dropdown-menu") ||

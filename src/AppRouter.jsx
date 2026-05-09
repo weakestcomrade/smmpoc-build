@@ -37,10 +37,8 @@ function MainApp() {
   const [isLoading, setIsLoading] = useState(true);
 
   const isAgentPanel = window.location.search.includes("agent=true");
-  const isControlPanel =
-    !isAgentPanel &&
-    (window.location.pathname.includes("control") || window.location.search.includes("panel=true"));
-  const isDictationPanel = !isControlPanel && !isAgentPanel;
+  const isControlPanel = !isAgentPanel;
+  const isDictationPanel = false;
 
   useEffect(() => {
     if (isAgentPanel) {
@@ -55,22 +53,9 @@ function MainApp() {
   }, [isAgentPanel, isControlPanel]);
 
   useEffect(() => {
-    const onboardingCompleted = localStorage.getItem("onboardingCompleted") === "true";
-
-    if (isControlPanel && !onboardingCompleted) {
-      setShowOnboarding(true);
-    }
-
-    if (isDictationPanel && !onboardingCompleted) {
-      const rawStep = parseInt(localStorage.getItem("onboardingCurrentStep") || "0");
-      const currentStep = Math.max(0, Math.min(rawStep, 5));
-      if (currentStep < 4) {
-        window.electronAPI?.hideWindow?.();
-      }
-    }
-
+    localStorage.setItem("onboardingCompleted", "true");
     setIsLoading(false);
-  }, [isControlPanel, isDictationPanel]);
+  }, []);
 
   const handleOnboardingComplete = () => {
     setShowOnboarding(false);

@@ -560,14 +560,12 @@ class WindowManager {
     this.controlPanelWindow = new BrowserWindow(CONTROL_PANEL_CONFIG);
 
     this.controlPanelWindow.webContents.on("will-navigate", (event, url) => {
-      const appUrl = DevServerManager.getAppUrl(true);
-      const controlPanelUrl = appUrl.startsWith("http") ? appUrl : `file://${appUrl}`;
+      if (url.startsWith("file://") || url.startsWith("devtools://")) {
+        return;
+      }
 
-      if (
-        url.startsWith(controlPanelUrl) ||
-        url.startsWith("file://") ||
-        url.startsWith("devtools://")
-      ) {
+      const appUrl = DevServerManager.getAppUrl(true);
+      if (appUrl && url.startsWith(appUrl)) {
         return;
       }
 
@@ -1199,7 +1197,7 @@ class WindowManager {
   }
 
   async showUpdateNotification(info) {
-    if (this._updateNotificationDismissed) return;
+    return;
     if (this.updateNotificationWindow && !this.updateNotificationWindow.isDestroyed()) {
       this.updateNotificationWindow.close();
       this.updateNotificationWindow = null;

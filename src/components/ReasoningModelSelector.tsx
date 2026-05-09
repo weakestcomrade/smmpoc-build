@@ -320,7 +320,7 @@ export default function ReasoningModelSelector({
   const setGeminiApiKey = useSettingsStore((s) => s.setGeminiApiKey);
   const groqApiKey = useSettingsStore((s) => s.groqApiKey);
   const setGroqApiKey = useSettingsStore((s) => s.setGroqApiKey);
-  const [selectedMode, setSelectedMode] = useState<"cloud" | "local">(mode || "cloud");
+  const [selectedMode, setSelectedMode] = useState<"cloud" | "local">(mode || "local");
   const [selectedCloudProvider, setSelectedCloudProvider] = useState("openai");
   const [selectedLocalProvider, setSelectedLocalProvider] = useState("qwen");
 
