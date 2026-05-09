@@ -765,13 +765,8 @@ async function startApp() {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
-  // Create windows FIRST so the user sees UI as soon as possible
-  const startMinimized = environmentManager.getStartMinimized();
-  if (debugLogger) debugLogger.info("Start minimized", { enabled: startMinimized });
-  await windowManager.createMainWindow();
-  if (!startMinimized) {
-    await windowManager.createControlPanelWindow();
-  }
+  // Create control panel window directly — dictation window is disabled for SuitMemo
+  await windowManager.createControlPanelWindow();
 
   // Create agent window (hidden) and set up agent hotkey
   await windowManager.createAgentWindow();
@@ -1355,11 +1350,6 @@ if (gotSingleInstanceLock) {
       windowManager.createControlPanelWindow();
     }
 
-    if (isLiveWindow(windowManager.mainWindow)) {
-      windowManager.enforceMainWindowOnTop();
-    } else {
-      windowManager.createMainWindow();
-    }
 
     // Check for OAuth protocol URL in command line arguments (Windows/Linux)
     const url = commandLine.find((arg) => arg.startsWith(`${OAUTH_PROTOCOL}://`));
