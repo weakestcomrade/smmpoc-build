@@ -1104,6 +1104,7 @@ class WindowManager {
   }
 
   async showMeetingNotification(promptData) {
+    return;
     if (this.notificationWindow && !this.notificationWindow.isDestroyed()) {
       this.notificationWindow.close();
       this.notificationWindow = null;

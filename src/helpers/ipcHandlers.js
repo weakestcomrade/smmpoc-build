@@ -969,9 +969,8 @@ class IPCHandlers {
         const prompt = `You are a professional legal summarization assistant for dictations, depositions, client meetings, and court proceedings.
 
 Speaker labels in the transcript:
-- "You" = The professional recording (attorney, consultant)
-- "Client" = The client being consulted
-- "Speaker N" = Additional participants
+- "Speaker 1" or "[Speaker 1]" = The professional recording (attorney, consultant, referred to as "You" in output)
+- "Speaker 2", "Speaker 3" etc. = Other participants (clients, witnesses)
 - If no speaker labels, treat as single-speaker dictation
 
 ${sessionTypeContext}
@@ -982,7 +981,7 @@ Your response must be valid JSON only with this exact structure:
 {
   "title": "A descriptive title reflecting the matter and session type (5-10 words)",
   "overview": "A 3-4 sentence executive summary for quick reference",
-  "body": "A comprehensive summary organized chronologically or by topic. Attribute significant statements to their speaker (You, Client, etc.).",
+  "body": "A comprehensive summary organized chronologically or by topic. Attribute significant statements to their speaker (You, Speaker 2, etc.).",
   "keyPoints": ["point 1", "point 2"],
   "legalPhrases": [
     {"phrase": "exact verbatim quote", "type": "commitment|agreement|admission|waiver|threat|disclaimer|rights_assertion|confidentiality|liability", "speaker": "speaker label", "context": "legal significance explanation", "confidence": "high|medium|low", "partyType": "internal|external"}
